@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Šeimos Totalizatorius 2026</title>
+    <!-- Tailwind CSS per CDN greitam startui -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <!-- PRISIJUNGIMO / REGISTRACIJOS EKRANAS -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md border border-slate-100">
+            <h1 class="text-3xl font-extrabold text-center text-emerald-600 mb-8">FIFA 2026</h1>
+            
+            <form id="auth-form" class="space-y-4">
+                <input type="text" id="name-input" placeholder="Jūsų vardas (rodomas lentelėje)" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 hidden transition-all">
+                <input type="email" id="email-input" placeholder="El. paštas" required class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all">
+                <input type="password" id="password-input" placeholder="Slaptažodis" required class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all">
+                
+                <button type="submit" id="auth-btn" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-lg hover:bg-emerald-700 transition duration-200 shadow-md">
+                    Prisijungti
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center">
+                <p class="text-sm text-slate-500">
+                    <span id="auth-mode-text">Neturite paskyros?</span> 
+                    <button id="toggle-auth-mode" type="button" class="text-emerald-600 font-semibold hover:underline">Registruotis</button>
+                </p>
+            </div>
+            <p id="auth-error" class="text-red-500 text-sm mt-4 text-center hidden font-medium"></p>
+        </div>
+    </div>
+
+    <!-- PAGRINDINĖ APLIKACIJA (Paslėpta kol neprisijungiama) -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col">
+        <!-- Antraštė (Header) -->
+        <header class="bg-emerald-700 text-white p-4 shadow-md sticky top-0 z-10">
+            <div class="max-w-5xl mx-auto flex justify-between items-center">
+                <h1 class="text-xl font-bold tracking-wide flex items-center gap-2">🏆 FIFA World Cup 2026™ <span class="hidden sm:inline font-normal text-emerald-200">| Totalizatorius</span></h1>
+                <div class="flex items-center gap-4">
+                    <span id="user-display-name" class="font-medium hidden sm:inline-block"></span>
+                    <button id="logout-btn" class="bg-emerald-800 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-900 transition shadow">Atsijungti</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Turinio sritis (Main) -->
+        <main class="flex-grow p-4 max-w-5xl mx-auto w-full mt-4">
+            <!-- Navigacija (Tabai) -->
+            <div class="flex gap-2 mb-6 border-b border-slate-200 pb-2 overflow-x-auto">
+                <button id="tab-matches-btn" class="px-4 py-2 text-emerald-700 font-bold border-b-2 border-emerald-600 transition whitespace-nowrap">Varžybos</button>
+                <button id="tab-groups-btn" class="px-4 py-2 text-slate-500 font-medium hover:text-emerald-600 transition whitespace-nowrap">Grupių lentelės</button>
+                <button id="tab-leaderboard-btn" class="px-4 py-2 text-slate-500 font-medium hover:text-emerald-600 transition whitespace-nowrap">Lyderių lentelė</button>
+                <button id="tab-admin-btn" class="hidden px-4 py-2 text-rose-600 font-bold hover:text-rose-700 transition whitespace-nowrap ml-auto">Admin Zona</button>
+            </div>
+
+            <div id="content-area">
+                <!-- Varžybų rodinys -->
+                <div id="view-matches">
+                    <div id="matches-container" class="grid gap-4 md:grid-cols-2">
+                        <!-- Čia JS sugeneruos korteles -->
+                    </div>
+                </div>
+                
+                <!-- Grupių lentelės rodinys -->
+                <div id="view-groups" class="hidden">
+                    <p class="text-sm text-slate-500 mb-4 text-center">Paskutinį kartą atnaujinta: prieš čempionatą (09/06/2026)</p>
+                    <div id="groups-container" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        <!-- Čia JS sugeneruos lenteles -->
+                    </div>
+                </div>
+
+                <!-- Lyderių lentelės rodinys -->
+                <div id="view-leaderboard" class="hidden">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-sm uppercase">
+                                    <th class="p-4 font-bold border-b border-slate-100 w-16">#</th>
+                                    <th class="p-4 font-bold border-b border-slate-100">Žaidėjas</th>
+                                    <th class="p-4 font-bold border-b border-slate-100 text-center w-24">Taškai</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-container" class="divide-y divide-slate-100">
+                                <!-- Čia JS sugeneruos eilutes -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Admin rodinys -->
+                <div id="view-admin" class="hidden">
+                    <h2 class="text-xl font-bold mb-4 text-rose-700">Pasibaigusių varžybų rezultatų suvedimas</h2>
+                    <div id="admin-matches-container" class="grid gap-4 md:grid-cols-2">
+                        <!-- Čia JS sugeneruos admin korteles -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Prijungiame JS logiką -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
