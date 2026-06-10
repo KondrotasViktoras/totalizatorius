@@ -427,11 +427,13 @@ window.savePrediction = async function(matchId, btnElement) {
 const tabMatchesBtn = document.getElementById('tab-matches-btn');
 const tabGroupsBtn = document.getElementById('tab-groups-btn');
 const tabLeaderboardBtn = document.getElementById('tab-leaderboard-btn');
+const tabRulesBtn = document.getElementById('tab-rules-btn');
 const tabAdminBtn = document.getElementById('tab-admin-btn');
 
 const viewMatches = document.getElementById('view-matches');
 const viewGroups = document.getElementById('view-groups');
 const viewLeaderboard = document.getElementById('view-leaderboard');
+const viewRules = document.getElementById('view-rules');
 const viewAdmin = document.getElementById('view-admin');
 
 function switchTab(activeBtn, activeView) {
@@ -439,7 +441,7 @@ function switchTab(activeBtn, activeView) {
     const activeClasses = ['text-emerald-700', 'font-bold', 'border-b-2', 'border-emerald-600'];
     
     // Nuimame aktyvias klases nuo visų mygtukų
-    [tabMatchesBtn, tabGroupsBtn, tabLeaderboardBtn, tabAdminBtn].forEach(btn => {
+    [tabMatchesBtn, tabGroupsBtn, tabLeaderboardBtn, tabRulesBtn, tabAdminBtn].forEach(btn => {
         btn.classList.remove(...activeClasses);
         btn.classList.add(...inactiveClasses);
     });
@@ -453,7 +455,7 @@ function switchTab(activeBtn, activeView) {
     }
     
     // Paslepiame visus langus
-    [viewMatches, viewGroups, viewLeaderboard, viewAdmin].forEach(view => view.classList.add('hidden'));
+    [viewMatches, viewGroups, viewLeaderboard, viewRules, viewAdmin].forEach(view => view.classList.add('hidden'));
     
     // Parodome pasirinktą langą
     activeView.classList.remove('hidden');
@@ -472,6 +474,10 @@ tabGroupsBtn.addEventListener('click', () => {
 tabLeaderboardBtn.addEventListener('click', () => {
     switchTab(tabLeaderboardBtn, viewLeaderboard);
     renderLeaderboard();
+});
+
+tabRulesBtn.addEventListener('click', () => {
+    switchTab(tabRulesBtn, viewRules);
 });
 
 tabAdminBtn.addEventListener('click', () => {
@@ -641,16 +647,16 @@ async function renderAdminMatches() {
             card.innerHTML = `
                 <div class="text-xs text-slate-500 font-bold mb-2 text-center">${dateString} • ${match.group}</div>
                 <div class="grid grid-cols-[1fr_auto_1fr] items-center mb-3 gap-2">
-                    <div class="text-right font-bold text-slate-700 truncate min-w-0" title="${match.teamA}">${match.teamA === "Bosnia and Herzegovina" ? "B&H" : match.teamA}</div>
+                    <input type="text" id="teamA_${match.id}" value="${match.teamA}" class="text-right font-bold text-slate-700 bg-transparent border-b border-transparent focus:border-rose-400 focus:outline-none min-w-0 w-full hover:border-rose-200 transition" title="Redaguoti komandą">
                     <div class="flex justify-center items-center gap-1 sm:gap-2">
-                        <input type="number" min="0" id="realA_${match.id}" value="${valA}" class="w-10 h-10 text-center border border-rose-300 rounded font-bold focus:outline-none focus:border-rose-500">
+                        <input type="number" min="0" id="realA_${match.id}" value="${valA}" class="w-10 h-10 text-center border border-rose-300 rounded font-bold focus:outline-none focus:border-rose-500" placeholder="-">
                         <span class="text-slate-400 font-bold">:</span>
-                        <input type="number" min="0" id="realB_${match.id}" value="${valB}" class="w-10 h-10 text-center border border-rose-300 rounded font-bold focus:outline-none focus:border-rose-500">
+                        <input type="number" min="0" id="realB_${match.id}" value="${valB}" class="w-10 h-10 text-center border border-rose-300 rounded font-bold focus:outline-none focus:border-rose-500" placeholder="-">
                     </div>
-                    <div class="text-left font-bold text-slate-700 truncate min-w-0" title="${match.teamB}">${match.teamB === "Bosnia and Herzegovina" ? "B&H" : match.teamB}</div>
+                    <input type="text" id="teamB_${match.id}" value="${match.teamB}" class="text-left font-bold text-slate-700 bg-transparent border-b border-transparent focus:border-rose-400 focus:outline-none min-w-0 w-full hover:border-rose-200 transition" title="Redaguoti komandą">
                 </div>
                 <button onclick="saveRealScore('${match.id}', '${match.stage}')" class="w-full bg-rose-600 text-white py-2 rounded-lg hover:bg-rose-700 transition font-bold text-sm">
-                    ${isCompleted ? 'Atnaujinti rezultatą' : 'Išsaugoti ir paskirstyti taškus'}
+                    ${isCompleted ? 'Atnaujinti rezultatą' : 'Išsaugoti pakeitimus'}
                 </button>
             `;
             container.appendChild(card);
@@ -662,56 +668,69 @@ async function renderAdminMatches() {
 }
 
 window.saveRealScore = async function(matchId, stage) {
+    const teamA = document.getElementById(`teamA_${matchId}`).value.trim();
+    const teamB = document.getElementById(`teamB_${matchId}`).value.trim();
     const realA = parseInt(document.getElementById(`realA_${matchId}`).value);
     const realB = parseInt(document.getElementById(`realB_${matchId}`).value);
-    if (isNaN(realA) || isNaN(realB)) return alert("Įveskite abu rezultatus!");
+    
+    const hasScores = !isNaN(realA) && !isNaN(realB);
+    
+    if (teamA === '' || teamB === '') return alert("Komandų pavadinimai negali būti tušti!");
     
     try {
         const batch = writeBatch(db);
         
-        // 1. Išsaugome tikrą varžybų rezultatą
+        // 1. Išsaugome atnaujintus komandų pavadinimus ir varžybų rezultatą (jei suvestas)
         const matchRef = doc(db, "matches", matchId);
-        batch.update(matchRef, { realScoreA: realA, realScoreB: realB });
+        let updateData = { teamA: teamA, teamB: teamB };
+        if (hasScores) {
+            updateData.realScoreA = realA;
+            updateData.realScoreB = realB;
+        }
+        batch.update(matchRef, updateData);
         
-        // 2. Paimame visus šių varžybų spėjimus
-        const predQ = query(collection(db, "predictions"), where("matchId", "==", matchId));
-        const predSnap = await getDocs(predQ);
-        
-        // Taškų daugikliai pagal etapą (MVP taisyklės)
-        const multipliers = { "group": 1, "round_32": 1, "round_16": 2, "quarter": 3, "semi": 4, "final": 5 };
-        const multiplier = multipliers[stage] || 1;
-        
-        // Saugome kiekvieno vartotojo taškų pokytį
-        const userPointsToAdd = {};
-        
-        predSnap.forEach(pDoc => {
-            const p = pDoc.data();
-            let points = 0;
+        // Jeigu administratorius suvedė ir taškus, pradedame skaičiuoti
+        if (hasScores) {
+            // 2. Paimame visus šių varžybų spėjimus
+            const predQ = query(collection(db, "predictions"), where("matchId", "==", matchId));
+            const predSnap = await getDocs(predQ);
             
-            // Skaičiavimo algoritmas
-            if (p.predictedScoreA === realA && p.predictedScoreB === realB) {
-                points = 3 * multiplier; // Atspėtas tikslus
-            } else if ((p.predictedScoreA > p.predictedScoreB && realA > realB) || 
-                       (p.predictedScoreA < p.predictedScoreB && realA < realB) || 
-                       (p.predictedScoreA === p.predictedScoreB && realA === realB)) {
-                points = 1 * multiplier; // Atspėtas laimėtojas / lygiosios
+            // Taškų daugikliai pagal etapą (MVP taisyklės)
+            const multipliers = { "group": 1, "round_32": 1, "round_16": 2, "quarter": 3, "semi": 4, "final": 5 };
+            const multiplier = multipliers[stage] || 1;
+            
+            // Saugome kiekvieno vartotojo taškų pokytį
+            const userPointsToAdd = {};
+            
+            predSnap.forEach(pDoc => {
+                const p = pDoc.data();
+                let points = 0;
+                
+                // Skaičiavimo algoritmas
+                if (p.predictedScoreA === realA && p.predictedScoreB === realB) {
+                    points = 3 * multiplier; // Atspėtas tikslus
+                } else if ((p.predictedScoreA > p.predictedScoreB && realA > realB) || 
+                           (p.predictedScoreA < p.predictedScoreB && realA < realB) || 
+                           (p.predictedScoreA === p.predictedScoreB && realA === realB)) {
+                    points = 1 * multiplier; // Atspėtas laimėtojas / lygiosios
+                }
+                
+                // Apskaičiuojame skirtumą (jei adminas koreguoja rezultatą antrą kartą)
+                const pointsDiff = points - (p.pointsAwarded || 0);
+                batch.update(pDoc.ref, { pointsAwarded: points });
+                
+                if (!userPointsToAdd[p.userId]) userPointsToAdd[p.userId] = 0;
+                userPointsToAdd[p.userId] += pointsDiff;
+            });
+            
+            // 3. Atnaujiname vartotojų bendrus taškus
+            for (const userId in userPointsToAdd) {
+                batch.update(doc(db, "users", userId), { totalPoints: increment(userPointsToAdd[userId]) });
             }
-            
-            // Apskaičiuojame skirtumą (jei adminas koreguoja rezultatą antrą kartą)
-            const pointsDiff = points - (p.pointsAwarded || 0);
-            batch.update(pDoc.ref, { pointsAwarded: points });
-            
-            if (!userPointsToAdd[p.userId]) userPointsToAdd[p.userId] = 0;
-            userPointsToAdd[p.userId] += pointsDiff;
-        });
-        
-        // 3. Atnaujiname vartotojų bendrus taškus
-        for (const userId in userPointsToAdd) {
-            batch.update(doc(db, "users", userId), { totalPoints: increment(userPointsToAdd[userId]) });
         }
         
         await batch.commit();
-        alert("Rezultatas išsaugotas! Žaidėjų taškai sėkmingai perskaičiuoti.");
+        alert(hasScores ? "Rezultatas ir komandos išsaugotos! Žaidėjų taškai perskaičiuoti." : "Komandų pavadinimai sėkmingai atnaujinti!");
     } catch (e) {
         console.error(e);
         alert("Klaida išsaugant rezultatą.");

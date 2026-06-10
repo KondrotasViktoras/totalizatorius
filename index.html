@@ -54,6 +54,7 @@
                 <button id="tab-matches-btn" class="px-4 py-2 text-emerald-700 font-bold border-b-2 border-emerald-600 transition whitespace-nowrap">Varžybos</button>
                 <button id="tab-groups-btn" class="px-4 py-2 text-slate-500 font-medium hover:text-emerald-600 transition whitespace-nowrap">Grupių lentelės</button>
                 <button id="tab-leaderboard-btn" class="px-4 py-2 text-slate-500 font-medium hover:text-emerald-600 transition whitespace-nowrap">Lyderių lentelė</button>
+                <button id="tab-rules-btn" class="px-4 py-2 text-slate-500 font-medium hover:text-emerald-600 transition whitespace-nowrap">Taisyklės</button>
                 <button id="tab-admin-btn" class="hidden px-4 py-2 text-rose-600 font-bold hover:text-rose-700 transition whitespace-nowrap ml-auto">Admin Zona</button>
             </div>
 
@@ -88,6 +89,45 @@
                                 <!-- Čia JS sugeneruos eilutes -->
                             </tbody>
                         </table>
+                    </div>
+                </div>
+
+                <!-- Taisyklių rodinys -->
+                <div id="view-rules" class="hidden max-w-3xl mx-auto space-y-6 text-slate-700 leading-relaxed pb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h2 class="text-xl font-bold text-emerald-700 mb-4">Kaip žaisti? ⚽</h2>
+                        <ul class="list-disc list-inside space-y-2 ml-2">
+                            <li>Lange <strong>„Varžybos“</strong> įveskite prognozuojamą rezultatą į tuščius laukelius.</li>
+                            <li>Būtinai paspauskite mygtuką <strong>„Išsaugoti spėjimą“</strong>.</li>
+                            <li>Savo spėjimus galite keisti kiek tik norite, bet <strong>likus 5 minutėms</strong> iki rungtynių pradžios, laukeliai automatiškai užsirakins.</li>
+                            <li>Pasibaigus varžyboms, jūsų kortelėje atsiras žalias rėmelis, rodantis tikrą rezultatą ir jūsų uždirbtus taškus.</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h2 class="text-xl font-bold text-emerald-700 mb-4">Taškų skaičiavimo sistema 📊</h2>
+                        <ul class="space-y-4">
+                            <li class="flex items-start gap-3">
+                                <span class="bg-emerald-100 text-emerald-700 font-bold px-3 py-1 rounded text-sm whitespace-nowrap">3 taškai</span>
+                                <span><strong>Už tikslų rezultatą.</strong> (Pvz. spėjote 2:1, varžybos baigėsi 2:1).</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="bg-amber-100 text-amber-700 font-bold px-3 py-1 rounded text-sm whitespace-nowrap">1 taškas</span>
+                                <span><strong>Už atspėtą nugalėtoją arba lygiąsias.</strong> (Pvz. spėjote 2:1, o baigėsi 3:0 – atspėjote, kad laimės pirma komanda).</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h2 class="text-xl font-bold text-emerald-700 mb-4">Atkrintamosios varžybos 🚀</h2>
+                        <p class="mb-3">Kad intriga išliktų iki pat galo, atkrintamųjų varžybų etapuose įvedami taškų daugikliai:</p>
+                        <ul class="list-disc list-inside space-y-1 ml-2 mb-4">
+                            <li><strong>Aštuntfinalis (1/16):</strong> taškai dauginami iš 2 (maks. 6 tšk.)</li>
+                            <li><strong>Ketvirtfinalis:</strong> taškai dauginami iš 3 (maks. 9 tšk.)</li>
+                            <li><strong>Pusfinalis:</strong> taškai dauginami iš 4 (maks. 12 tšk.)</li>
+                            <li><strong>Finalas:</strong> taškai dauginami iš 5 (maks. 15 tšk.)</li>
+                        </ul>
+                        <p class="text-sm bg-rose-50 text-rose-700 p-3 rounded border border-rose-100"><strong>Dėmesio:</strong> Atkrintamosiose varžybose spėjamas pagrindinio laiko + pratęsimo rezultatas (be baudinių serijos).</p>
                     </div>
                 </div>
 
