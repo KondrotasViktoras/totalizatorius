@@ -294,16 +294,19 @@ async function renderMatches() {
         let matchesSnapshot = await getDocs(collection(db, "matches"));
         let matches = [];
         
-        // APSAUGA: Jei duomenų bazėje varžybų per mažai, užkrauname visą naują sąrašą, perrašydami senus įrašus
-        if (matchesSnapshot.size < 100) {
-            const batch = writeBatch(db);
-            initialMatches.forEach(match => {
-                const matchRef = doc(db, "matches", match.id);
-                batch.set(matchRef, match);
-                matches.push(match);
-            });
-            await batch.commit();
-            console.log("Įrašytos visos 104 varžybos!");
+        // PATOBULINTA APSAUGA: Užkrauname varžybas tik tada, jei duomenų bazė yra visiškai tuščia.
+        // Tai apsaugo nuo atsitiktinio duomenų perrašymo ateityje.
+        if (matchesSnapshot.empty) {
+            try {
+                const batch = writeBatch(db);
+                initialMatches.forEach(match => {
+                    const matchRef = doc(db, "matches", match.id);
+                    batch.set(matchRef, match);
+                });
+                await batch.commit();
+                console.log("Duomenų bazė buvo tuščia. Sėkmingai įrašytos visos 104 varžybos!");
+                matchesSnapshot = await getDocs(collection(db, "matches")); // Perskaitome duomenis iš naujo
+            } catch (e) { console.error("Kritinė klaida bandant įrašyti varžybas:", e); }
         } else {
             matchesSnapshot.forEach(doc => matches.push({ id: doc.id, ...doc.data() }));
         }
